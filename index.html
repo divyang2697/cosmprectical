@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Excel Study App | Data Pre-processing, Visualization & Statistics</title>
+<style>
+:root{
+  --bg:#05070d;--card:rgba(255,255,255,.08);--card2:rgba(14,31,55,.72);
+  --blue:#74c7ff;--gold:#ffd36a;--text:#eef7ff;--muted:#aeb9c7;
+  --danger:#ff7b7b;--ok:#7dffb2;--line:rgba(255,255,255,.15);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:
+  radial-gradient(circle at 20% 10%,rgba(116,199,255,.2),transparent 28%),
+  radial-gradient(circle at 80% 0%,rgba(255,211,106,.12),transparent 30%),
+  linear-gradient(135deg,#03050a,#071323 45%,#05070d);
+  color:var(--text);overflow-x:hidden;
+}
+button,input,select{font:inherit}
+.app{display:grid;grid-template-columns:280px 1fr;min-height:100vh}
+.sidebar{
+  position:sticky;top:0;height:100vh;padding:22px;border-right:1px solid var(--line);
+  background:rgba(0,0,0,.35);backdrop-filter:blur(18px)
+}
+.logo{font-size:24px;font-weight:900;color:var(--gold);line-height:1.1}
+.logo span{color:var(--blue)}
+.small{color:var(--muted);font-size:13px}
+.nav button{
+  width:100%;margin:7px 0;padding:13px 14px;border:1px solid var(--line);
+  border-radius:18px;background:rgba(255,255,255,.05);color:var(--text);cursor:pointer;text-align:left;
+  transition:.25s
+}
+.nav button:hover,.nav button.active{background:linear-gradient(135deg,rgba(116,199,255,.22),rgba(255,211,106,.13));transform:translateX(4px)}
+.main{padding:24px 28px 110px}
+.topbar{position:sticky;top:0;z-index:5;padding:12px 0 18px;background:linear-gradient(#05070dcc,#05070d00)}
+.search{
+  width:100%;padding:16px 18px;border-radius:22px;border:1px solid var(--line);
+  background:rgba(255,255,255,.08);color:var(--text);outline:none;backdrop-filter:blur(14px)
+}
+.hero,.card,.topic,.formula,.guide,.quizBox{
+  border:1px solid var(--line);background:var(--card);border-radius:28px;
+  padding:24px;backdrop-filter:blur(18px);box-shadow:0 20px 50px rgba(0,0,0,.25)
+}
+.hero{display:grid;grid-template-columns:1.3fr .7fr;gap:18px;margin-bottom:22px}
+h1{font-size:42px;margin:0 0 10px}
+h2{font-size:28px;color:var(--gold)}
+h3{color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.badge{display:inline-block;padding:7px 11px;border:1px solid var(--line);border-radius:999px;color:var(--gold);font-size:12px;margin:4px}
+.section{display:none;animation:fade .35s ease}
+.section.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.topic,.formula,.guide{margin:15px 0}
+.accordionHead{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer
+}
+.accordionBody{display:none;margin-top:14px;color:#dbe9f6;line-height:1.7}
+.open .accordionBody{display:block}
+.btn{
+  border:0;border-radius:16px;padding:12px 16px;margin:5px;background:linear-gradient(135deg,var(--blue),#437aff);
+  color:#00111f;font-weight:800;cursor:pointer;transition:.2s
+}
+.btn.gold{background:linear-gradient(135deg,var(--gold),#ffac3d)}
+.btn.ghost{background:rgba(255,255,255,.08);color:var(--text);border:1px solid var(--line)}
+.btn:hover{transform:translateY(-2px)}
+pre,code{
+  white-space:pre-wrap;background:rgba(0,0,0,.35);border:1px solid var(--line);
+  padding:12px;border-radius:16px;display:block;color:#d8f5ff
+}
+.progressWrap{height:12px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.progressBar{height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--gold));transition:.3s}
+.examBtn{
+  position:fixed;right:22px;bottom:22px;z-index:20;border-radius:999px;padding:16px 20px;
+  border:1px solid var(--line);background:linear-gradient(135deg,var(--gold),var(--blue));font-weight:900;cursor:pointer
+}
+.mobileNav{display:none}
+.table{width:100%;border-collapse:collapse;margin:12px 0;overflow:hidden;border-radius:16px}
+.table th,.table td{border:1px solid var(--line);padding:10px;text-align:left}
+.table th{color:var(--gold);background:rgba(255,255,255,.06)}
+.screenBox{
+  height:150px;border:2px dashed rgba(116,199,255,.45);border-radius:20px;
+  display:grid;place-items:center;color:var(--muted);background:rgba(0,0,0,.25)
+}
+mark{background:rgba(255,211,106,.25);color:var(--gold);padding:2px 5px;border-radius:6px}
+.hidden{display:none!important}
+@media(max-width:900px){
+  .app{display:block}
+  .sidebar{display:none}
+  .main{padding:12px 12px 92px}
+  .topbar{top:0;padding:8px 0;background:#05070df2}
+  .hero,.two{grid-template-columns:1fr}
+  .grid{grid-template-columns:1fr}
+  h1{font-size:28px}
+  h2{font-size:22px}
+  .hero,.card,.topic,.formula,.guide,.quizBox{border-radius:24px;padding:17px}
+  .section.active{animation:mobileSlide .28s ease}
+  @keyframes mobileSlide{from{opacity:.2;transform:translateX(18px)}to{opacity:1;transform:none}}
+  .mobileNav{
+    display:grid;grid-template-columns:repeat(4,1fr);position:fixed;bottom:0;left:0;right:0;z-index:30;
+    background:rgba(4,7,13,.92);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:8px
+  }
+  .mobileNav button{padding:12px 4px;border:0;background:transparent;color:var(--muted);font-size:11px;border-radius:15px}
+  .mobileNav button.active{background:rgba(116,199,255,.15);color:var(--gold)}
+  .btn{width:100%;padding:14px}
+  .examBtn{right:12px;bottom:78px;padding:14px 16px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">Excel <span>Semester</span><br>Study App</div>
+    <p class="small">Data Pre-processing • Visualization • Statistical Analysis</p>
+    <div class="progressWrap"><div class="progressBar" id="progressBar"></div></div>
+    <p class="small"><span id="progressText">0%</span> completed</p>
+    <nav class="nav" id="desktopNav"></nav>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <input class="search" id="search" placeholder="Search topic, formula, viva, practical...">
+    </div>
+
+    <section class="section active" id="home">
+      <div class="hero">
+        <div>
+          <span class="badge">Hindi + Simple English</span>
+          <span class="badge">Exam Oriented</span>
+          <span class="badge">Excel Practical</span>
+          <h1>Complete Excel Study Dashboard</h1>
+          <p class="small">Aa app ma syllabus na badha topics cover che: concept, definition, example, Excel steps, formulas, mistakes, practice, viva, MCQ and last-day revision.</p>
+          <button class="btn gold" onclick="showSection('unit1')">Start Unit 1</button>
+          <button class="btn" onclick="showSection('guide')">Open Practical Guide</button>
+        </div>
+        <div class="card">
+          <h3>Study Flow</h3>
+          <p>1. Concept samjo<br>2. Excel ma practice karo<br>3. Formula copy karo<br>4. Dataset download karo<br>5. Viva + MCQ revise karo</p>
+        </div>
+      </div>
+      <div class="grid" id="homeCards"></div>
+    </section>
+
+    <section class="section" id="unit1"><h2>Unit 1: Data Pre-processing & Data Visualization</h2><div id="unit1Topics"></div></section>
+    <section class="section" id="unit2"><h2>Unit 2: Statistical Analysis in Excel</h2><div id="unit2Topics"></div></section>
+    <section class="section" id="formulas"><h2>Excel Formula Bank</h2><div id="formulaBank"></div></section>
+    <section class="section" id="guide"><h2>Step-by-Step Excel Practical Guide</h2><div id="guides"></div></section>
+    <section class="section" id="viva"><h2>Viva Questions</h2><div id="vivaBox"></div></section>
+    <section class="section" id="quiz"><h2>MCQ Quiz</h2><div class="quizBox" id="quizBox"></div></section>
+    <section class="section" id="revision"><h2>Last-Day Revision</h2><div id="revisionBox"></div></section>
+  </main>
+</div>
+
+<button class="examBtn" onclick="examMode()">⚡ Exam Mode</button>
+<nav class="mobileNav" id="mobileNav"></nav>
+
+<script>
+const sections=[
+ ['home','Home'],['unit1','Unit 1'],['unit2','Unit 2'],['formulas','Formulas'],
+ ['guide','Practical'],['viva','Viva'],['quiz','Quiz'],['revision','Revision']
+];
+
+const unit1=[
+'Data types: categorical and numerical','Data scales: nominal, ordinal, interval, ratio','Univariate data','Bivariate data','Multivariate data',
+'Frequency Distribution','Relative Frequency','Percent Frequency','Cross Tabulation','Bar Chart','Scatter Plot','Line Chart','Area Chart',
+'Pie Chart','Histogram','Stem-and-leaf display','Dot Plot','Cumulative Distribution','Ogive','Handling Missing Values','Normalization'
+];
+
+const unit2=[
+'Charts for univariate and bivariate data','Rank values','Percentiles','Data Analysis ToolPak','Descriptive Statistics',
+'Measures of central tendency','Mean','Median','Mode','Measures of dispersion','Range','Variance','Standard Deviation','Correlation',
+'Straight Line Analysis','Graphically estimate relationship between two variables','Simple Linear Regression',
+'Spreadsheet statistical functions','Visualization using Tableau Public'
+];
+
+const formulas=[
+['SUM','=SUM(B2:B10)','Total calculate karva mate','Sales total'],
+['AVERAGE','=AVERAGE(B2:B10)','Average value','Average marks'],
+['MEDIAN','=MEDIAN(B2:B10)','Middle value','Center salary'],
+['MODE.SNGL','=MODE.SNGL(B2:B10)','Most repeated value','Most common score'],
+['MIN','=MIN(B2:B10)','Smallest value','Minimum marks'],
+['MAX','=MAX(B2:B10)','Largest value','Maximum marks'],
+['COUNT','=COUNT(B2:B10)','Number cells count','Total numeric entries'],
+['COUNTA','=COUNTA(A2:A10)','Non-empty cells count','Names count'],
+['COUNTBLANK','=COUNTBLANK(B2:B10)','Blank cells count','Missing values'],
+['IF','=IF(B2>=40,"Pass","Fail")','Condition apply','Pass/fail'],
+['ISBLANK','=ISBLANK(B2)','Blank check','Missing data check'],
+['COUNTIF','=COUNTIF(C2:C10,"Male")','Condition count','Category frequency'],
+['SUMIF','=SUMIF(A2:A10,"East",B2:B10)','Condition wise sum','Region sales'],
+['AVERAGEIF','=AVERAGEIF(A2:A10,"A",B2:B10)','Condition wise average','Class average'],
+['RANK.EQ','=RANK.EQ(B2,$B$2:$B$10,0)','Rank find','Topper rank'],
+['PERCENTRANK.INC','=PERCENTRANK.INC($B$2:$B$10,B2)','Percent rank','Relative standing'],
+['PERCENTILE.INC','=PERCENTILE.INC(B2:B10,0.75)','Percentile value','75th percentile'],
+['QUARTILE.INC','=QUARTILE.INC(B2:B10,1)','Quartile','Q1 value'],
+['VAR.S','=VAR.S(B2:B10)','Sample variance','Spread'],
+['STDEV.S','=STDEV.S(B2:B10)','Sample standard deviation','Risk/spread'],
+['CORREL','=CORREL(B2:B10,C2:C10)','Relationship strength','Sales vs ads'],
+['SLOPE','=SLOPE(C2:C10,B2:B10)','Regression slope','Change rate'],
+['INTERCEPT','=INTERCEPT(C2:C10,B2:B10)','Regression intercept','Starting value'],
+['FORECAST.LINEAR','=FORECAST.LINEAR(11,C2:C10,B2:B10)','Predict value','Future sales'],
+['STANDARDIZE','=STANDARDIZE(B2,AVERAGE(B:B),STDEV.S(B:B))','Z score','Standard value'],
+['MIN-MAX Normalization','=(A2-MIN(A:A))/(MAX(A:A)-MIN(A:A))','0 to 1 scale','Normalized marks'],
+['Z-score Normalization','=(A2-AVERAGE(A:A))/STDEV.S(A:A)','Mean based scale','Standardized value']
+];
+
+const guides=[
+'How to create Frequency Distribution in Excel','How to calculate Relative Frequency','How to calculate Percent Frequency',
+'How to create Cross Tabulation using Pivot Table','How to create Bar Chart','How to create Pie Chart','How to create Line Chart',
+'How to create Scatter Plot','How to create Histogram','How to create Ogive','How to find Mean, Median, Mode',
+'How to find Variance and Standard Deviation','How to find Rank and Percentile','How to perform Correlation',
+'How to perform Simple Linear Regression','How to use Data Analysis ToolPak','How to handle missing values',
+'How to normalize data','How to use Tableau Public with Excel data'
+];
+
+function dataset(topic){
+return `Topic,Value,Score,Category,Hours,Sales
+${topic},12,45,A,2,120
+${topic},18,55,B,3,160
+${topic},24,70,A,4,220
+${topic},30,80,C,5,260
+${topic},36,90,B,6,310
+
+Practice Question,Formula Hint,Solution
+Find average score,=AVERAGE(C2:C6),68
+Find max sales,=MAX(F2:F6),310
+Find correlation,=CORREL(E2:E6,F2:F6),Use Excel`;
+}
+
+function downloadCSV(name){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([dataset(name)],{type:'text/csv'}));
+ a.download=name.replaceAll(' ','_').replaceAll(':','')+'.csv';
+ a.click();
+}
+
+function copyText(txt){navigator.clipboard.writeText(txt);alert('Copied ✅');}
+
+function topicCard(t,i){
+let formula = guessFormula(t);
+return `<div class="topic searchable" data-title="${t}">
+ <div class="accordionHead" onclick="toggleOpen(this)">
+   <h3>${i+1}. ${t}</h3><span>＋</span>
+ </div>
+ <div class="accordionBody">
+   <p><b>Simple Concept:</b> ${t} means data ne samajva, clean karva, analyze karva ya visualize karva ni method.</p>
+   <p><b>Exam Definition:</b> ${t} is a statistical/data analysis technique used to organize, summarize, interpret or present data meaningfully.</p>
+   <p><b>Real-life Example:</b> Students na marks, sales data, survey responses, age groups, attendance records.</p>
+   <table class="table"><tr><th>Name</th><th>Marks</th><th>Hours</th><th>Group</th></tr><tr><td>Amit</td><td>45</td><td>2</td><td>A</td></tr><tr><td>Riya</td><td>70</td><td>4</td><td>B</td></tr><tr><td>Divya</td><td>90</td><td>6</td><td>A</td></tr></table>
+   <p><b>Excel Formula Used:</b></p><code>${formula}</code>
+   <p><b>Step-by-step Excel Procedure:</b><br>1. Dataset Excel ma paste karo.<br>2. Required column select karo.<br>3. Formula / Insert Chart / Pivot Table apply karo.<br>4. Result ne title and labels sathe present karo.<br>5. Answer interpretation write karo.</p>
+   <p><b>Interpretation:</b> Result bataave che ke data ma pattern, trend, relationship, frequency ya spread ketlu che.</p>
+   <p><b>Common Mistakes:</b> Wrong range select karvi, blank values ignore na karvi, chart title na lakhvu, absolute reference ($) bhulvu.</p>
+   <p><b>Practice Task:</b> Given dataset ma ${t} perform karo and 2-line interpretation lakho.</p>
+   <button class="btn" onclick="copyText('${formula.replaceAll("'","")}')">Copy Formula</button>
+   <button class="btn ghost" onclick="copyText(this.parentElement.innerText)">Copy Steps</button>
+   <button class="btn gold" onclick="downloadCSV('${t.replaceAll("'","")}')">Download Excel Practice File</button>
+   <button class="btn ghost" onclick="markDone('${t}')">Mark Done</button>
+ </div>
+</div>`;
+}
+
+function guessFormula(t){
+ t=t.toLowerCase();
+ if(t.includes('mean'))return '=AVERAGE(B2:B10)';
+ if(t.includes('median'))return '=MEDIAN(B2:B10)';
+ if(t.includes('mode'))return '=MODE.SNGL(B2:B10)';
+ if(t.includes('rank'))return '=RANK.EQ(B2,$B$2:$B$10,0)';
+ if(t.includes('percent'))return '=PERCENTILE.INC(B2:B10,0.75)';
+ if(t.includes('variance'))return '=VAR.S(B2:B10)';
+ if(t.includes('standard'))return '=STDEV.S(B2:B10)';
+ if(t.includes('correlation'))return '=CORREL(B2:B10,C2:C10)';
+ if(t.includes('regression')||t.includes('straight'))return '=SLOPE(Y_range,X_range), =INTERCEPT(Y_range,X_range)';
+ if(t.includes('normal'))return '=(A2-MIN(A:A))/(MAX(A:A)-MIN(A:A))';
+ if(t.includes('missing'))return '=IF(ISBLANK(A2),"Missing","OK")';
+ if(t.includes('frequency'))return '=COUNTIF(range,criteria)';
+ return '=AVERAGE(B2:B10)';
+}
+
+function formulaCard(f,i){
+return `<div class="formula searchable" data-title="${f[0]}">
+ <div class="accordionHead" onclick="toggleOpen(this)"><h3>${i+1}. ${f[0]}</h3><span>＋</span></div>
+ <div class="accordionBody">
+   <p><b>Syntax:</b></p><code>${f[1]}</code>
+   <p><b>Purpose:</b> ${f[2]}</p>
+   <p><b>Example:</b> ${f[3]}</p>
+   <p><b>Step-by-step use:</b><br>1. Cell select karo.<br>2. Formula type karo.<br>3. Range select karo.<br>4. Enter press karo.<br>5. Output verify karo.</p>
+   <p><b>Output Meaning:</b> Formula selected data par statistical/calculation result aape che.</p>
+   <p><b>Exam Note:</b> Syntax + purpose + one example lakhsho to answer strong banse.</p>
+   <button class="btn" onclick="copyText('${f[1].replaceAll("'","")}')">Copy Formula</button>
+   <button class="btn gold" onclick="downloadCSV('${f[0]}')">Download Excel File</button>
+ </div>
+</div>`;
+}
+
+function guideCard(g,i){
+let form=guessFormula(g);
+return `<div class="guide searchable" data-title="${g}">
+ <div class="accordionHead" onclick="toggleOpen(this)"><h3>${i+1}. ${g}</h3><span>＋</span></div>
+ <div class="accordionBody">
+   <p><b>Required Dataset Table:</b></p>
+   <table class="table"><tr><th>Student</th><th>Marks</th><th>Study Hours</th><th>Category</th></tr><tr><td>A</td><td>55</td><td>3</td><td>Pass</td></tr><tr><td>B</td><td>78</td><td>5</td><td>Pass</td></tr><tr><td>C</td><td>34</td><td>1</td><td>Fail</td></tr></table>
+   <p><b>Exact Excel Menu Path:</b> Insert → Chart / Data → Data Analysis / Insert → PivotTable / Formulas tab.</p>
+   <p><b>Exact Formula:</b></p><code>${form}</code>
+   <p><b>Numbered Steps:</b><br>1. Excel open karo and dataset paste karo.<br>2. Column headings clean rakho.<br>3. Blank values check karo.<br>4. Menu path follow karo.<br>5. Formula apply karo.<br>6. Result table/chart format karo.<br>7. Final interpretation lakho.</p>
+   <p><b>Expected Output:</b> Clean table, chart, value, regression output or analysis summary.</p>
+   <p><b>Interpretation:</b> Output thi trend, average, spread, relation, frequency or prediction samajay che.</p>
+   <div class="screenBox">Screenshot Placeholder</div>
+   <button class="btn" onclick="copyText(this.parentElement.innerText)">Copy Steps</button>
+   <button class="btn gold" onclick="downloadCSV('${g.replaceAll("'","")}')">Download Excel Dataset</button>
+ </div>
+</div>`;
+}
+
+function init(){
+ document.getElementById('desktopNav').innerHTML=sections.map(s=>`<button onclick="showSection('${s[0]}')">${s[1]}</button>`).join('');
+ document.getElementById('mobileNav').innerHTML=sections.slice(0,8).map(s=>`<button onclick="showSection('${s[0]}')">${s[1]}</button>`).join('');
+ document.getElementById('homeCards').innerHTML=[
+  ['Unit 1','Data types, scales, charts, missing values, normalization'],
+  ['Unit 2','Statistics, ToolPak, regression, Tableau Public'],
+  ['Formula Bank','All Excel formulas with syntax and exam notes']
+ ].map(x=>`<div class="card"><h3>${x[0]}</h3><p>${x[1]}</p></div>`).join('');
+ document.getElementById('unit1Topics').innerHTML=unit1.map(topicCard).join('');
+ document.getElementById('unit2Topics').innerHTML=unit2.map(topicCard).join('');
+ document.getElementById('formulaBank').innerHTML=formulas.map(formulaCard).join('');
+ document.getElementById('guides').innerHTML=guides.map(guideCard).join('');
+ makeViva();makeQuiz();makeRevision();updateProgress();showSection('home');
+}
+function showSection(id){
+ document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ document.querySelectorAll('.nav button,.mobileNav button').forEach(b=>b.classList.remove('active'));
+ [...document.querySelectorAll('.nav button,.mobileNav button')].filter(b=>b.textContent.includes(sections.find(x=>x[0]==id)[1])).forEach(b=>b.classList.add('active'));
+ scrollTo(0,0);
+}
+function toggleOpen(el){el.parentElement.classList.toggle('open');}
+function markDone(t){
+ let done=JSON.parse(localStorage.getItem('doneTopics')||'[]');
+ if(!done.includes(t))done.push(t);
+ localStorage.setItem('doneTopics',JSON.stringify(done));updateProgress();
+}
+function updateProgress(){
+ let done=JSON.parse(localStorage.getItem('doneTopics')||'[]');
+ let total=unit1.length+unit2.length;
+ let p=Math.round(done.length/total*100);
+ document.getElementById('progressBar').style.width=p+'%';
+ document.getElementById('progressText').textContent=p+'%';
+}
+document.getElementById('search').addEventListener('input',e=>{
+ let q=e.target.value.toLowerCase();
+ document.querySelectorAll('.searchable').forEach(x=>{
+  x.classList.toggle('hidden',!x.dataset.title.toLowerCase().includes(q) && !x.innerText.toLowerCase().includes(q));
+ });
+});
+function makeViva(){
+let qs=[
+'Data preprocessing shu che?','Categorical ane numerical data ma difference?','Nominal scale example aapo.','Ordinal scale example aapo.',
+'Frequency distribution kem useful che?','Relative frequency formula shu che?','Cross tabulation kya use thay?','Histogram ane bar chart difference?',
+'Missing values handle karvani methods?','Normalization shu che?','Mean median mode difference?','Variance shu measure kare che?',
+'Standard deviation meaning?','Correlation value -1 to +1 meaning?','Regression ma slope shu batave?','ToolPak enable kem karvu?',
+'Tableau Public no use shu che?','Ogive chart shu represent kare?'
+];
+document.getElementById('vivaBox').innerHTML=qs.map((q,i)=>`<div class="card searchable" data-title="${q}"><h3>Q${i+1}. ${q}</h3><p><b>Answer:</b> Simple language ma concept define karo, Excel example aapo, formula/menu path mention karo, and 1-line interpretation lakho.</p></div>`).join('');
+}
+function makeQuiz(){
+let qs=[
+['Mean formula in Excel?','AVERAGE','CORREL','COUNTIF','SLOPE','AVERAGE'],
+['Correlation function?','STDEV.S','CORREL','VAR.S','SUMIF','CORREL'],
+['Blank cells count?','COUNT','COUNTA','COUNTBLANK','IF','COUNTBLANK'],
+['Regression slope function?','SLOPE','INTERCEPT','MEDIAN','MODE','SLOPE'],
+['Sample standard deviation?','STDEV.S','VAR.S','MIN','MAX','STDEV.S']
+];
+document.getElementById('quizBox').innerHTML=qs.map((q,i)=>`<div class="card"><h3>${i+1}. ${q[0]}</h3>${q.slice(1,5).map(o=>`<button class="btn ghost" onclick="this.style.background='${o==q[5]?'rgba(125,255,178,.25)':'rgba(255,123,123,.25)'}'">${o}</button>`).join('')}</div>`).join('');
+}
+function makeRevision(){
+let points=[...unit1,...unit2].map((x,i)=>`<div class="card searchable" data-title="${x}"><h3>${i+1}. ${x}</h3><p><mark>Definition + Formula + Excel Steps + Interpretation</mark> yaad rakhvu. Exam ma short example jarur lakhvo.</p></div>`).join('');
+document.getElementById('revisionBox').innerHTML=`<div class="card"><h3>Last-Day Rule</h3><p>Formula syntax, chart selection, ToolPak steps, regression/correlation interpretation, missing values and normalization pakka karo.</p></div>${points}`;
+}
+function examMode(){
+ showSection('revision');
+ document.body.style.background='linear-gradient(135deg,#020202,#07111e)';
+ alert('Exam Mode ON ⚡ Focus on definitions, formulas and interpretations.');
+}
+init();
+</script>
+</body>
+</html>
